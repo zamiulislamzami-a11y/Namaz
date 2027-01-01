@@ -66,9 +66,14 @@ i.j{background:var(--j);border-color:var(--j)}i.n{background:var(--n);border-col
 <div id="list"></div>
 </main>
 <script>
+// since = first time this phone opened the app; earlier waqt are never auto-missed.
+let START='2027-01-01',since=0;
+try{since=+localStorage.getItem('since')}catch(e){}
+if(!since){since=Date.now();try{localStorage.setItem('since',since)}catch(e){}}
 const num=x=>x.toLocaleString('bn-BD');
-const W=['ফজর','যোহর','আসর','মাগরিব','ইশা'],START='2027-01-01',$=x=>document.getElementById(x);
+const W=['ফজর','যোহর','আসর','মাগরিব','ইশা'],$=x=>document.getElementById(x);
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+{const f=key(new Date(since));if(f>START)START=f}
 const date=k=>new Date(k+'T12:00');
 const today=()=>{const t=key(new Date);return t<START?START:t};
 const fmt=(k,o)=>date(k).toLocaleDateString('bn-BD',o);
@@ -90,7 +95,7 @@ function endOf(k,i){
  const s=sun(k);if(i<4)return[s.rise,s.asr,s.set,s.isha][i];
  const n=date(k);n.setDate(n.getDate()+1);return sun(key(n)).fajr;
 }
-const state=(k,i)=>get(k,i)||(Date.now()>endOf(k,i)?'m':'');
+const state=(k,i)=>get(k,i)||(Date.now()>endOf(k,i)&&endOf(k,i)>since?'m':'');
 function draw(){
  $('date').textContent=(sel===today()?'আজ, ':'')+fmt(sel,{day:'numeric',month:'long',year:'numeric'});
  $('prev').disabled=sel<=START;$('next').disabled=sel>=today();
@@ -198,7 +203,8 @@ function notices(){
  for(let y=2027;y<=new Date().getFullYear();y++)for(const [a,z,label] of [[1,6,'প্রথম ষান্মাসিক (জানুয়ারি–জুন)'],[7,12,'দ্বিতীয় ষান্মাসিক (জুলাই–ডিসেম্বর)'],[1,12,'বার্ষিক']]){
   const end=key(new Date(y,z,0));if(Date.now()<=endOf(end,4))continue;
   let got=0,max=0;
-  for(let d=new Date(y,a-1,1,12);key(d)<=end;d.setDate(d.getDate()+1)){got+=extra(key(d));W.forEach((n,i)=>{got+=pts(state(key(d),i),i);max+=best(i)})}
+  for(let d=new Date(y,a-1,1,12);key(d)<=end;d.setDate(d.getDate()+1))if(key(d)>=START){got+=extra(key(d));W.forEach((n,i)=>{const v=state(key(d),i);if(v){got+=pts(v,i);max+=best(i)}})}
+  if(!max)continue;
   const r={y,label,got,max};if(z-a>6)year=r;else half=r;
  }
  for(const r of [year,half]){if(!r)continue;
