@@ -49,6 +49,7 @@ i.j{background:var(--j);border-color:var(--j)}i.n{background:var(--n);border-col
 <p id="status">লোড হচ্ছে…</p>
 <nav><button id="prev" aria-label="আগের দিন">‹</button><b id="date"></b><button id="next" aria-label="পরের দিন">›</button></nav>
 <div id="rows"></div>
+<p style="font-size:1.1rem;font-weight:700;line-height:1.6;color:#fde68a;background:#132a5c;border:1px solid #3b5aa8;border-left:5px solid #d4af37;border-radius:10px;padding:12px 14px;margin:14px 0">⏰ এক দিনের হিসাব পরদিন দুপুর ১২টা পর্যন্ত দেওয়া যাবে। এরপর ফাঁকা ওয়াক্ত মিস হবে, তখন শুধু কাজা দেওয়া যাবে।</p>
 <h2>নফল ইবাদত (বোনাস)</h2>
 <div id="nafl"></div>
 <h2 id="mt"></h2>
@@ -95,7 +96,9 @@ function endOf(k,i){
  const s=sun(k);if(i<4)return[s.rise,s.asr,s.set,s.isha][i];
  const n=date(k);n.setDate(n.getDate()+1);return sun(key(n)).fajr;
 }
-const state=(k,i)=>get(k,i)||(Date.now()>endOf(k,i)&&endOf(k,i)>since?'m':'');
+// A day stays open until 12:00 noon (Dhaka) the next day.
+const deadline=k=>{const [y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d+1,6)};
+const state=(k,i)=>get(k,i)||(Date.now()>deadline(k)&&endOf(k,i)>since?'m':'');
 function draw(){
  $('date').textContent=(sel===today()?'আজ, ':'')+fmt(sel,{day:'numeric',month:'long',year:'numeric'});
  $('prev').disabled=sel<=START;$('next').disabled=sel>=today();
@@ -107,6 +110,7 @@ function draw(){
   const t=document.createElement('small');t.className='end';
   t.textContent='ওয়াক্ত শেষ '+new Date(endOf(sel,i)).toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Dhaka'});
   l.append(t);r.append(l);
+  if(ready&&!state(sel,i)&&Date.now()>endOf(sel,i)){const w=document.createElement('small');w.className='end';w.textContent='বাকি';l.append(w)}
   for(const [v,t] of [['j','মসজিদ'],['n','একা'],['k','কাজা'],['m','মিস']]){
    const b=document.createElement('button'),c=ready?state(sel,i):'',on=c===v;
    b.textContent=(on?'✓':'')+t;b.className=on?'on '+v:'';
@@ -201,7 +205,7 @@ function notices(){
  const box=$('notice');box.textContent='';if(!ready)return;
  let half,year;
  for(let y=2027;y<=new Date().getFullYear();y++)for(const [a,z,label] of [[1,6,'প্রথম ষান্মাসিক (জানুয়ারি–জুন)'],[7,12,'দ্বিতীয় ষান্মাসিক (জুলাই–ডিসেম্বর)'],[1,12,'বার্ষিক']]){
-  const end=key(new Date(y,z,0));if(Date.now()<=endOf(end,4))continue;
+  const end=key(new Date(y,z,0));if(Date.now()<=deadline(end))continue;
   let got=0,max=0;
   for(let d=new Date(y,a-1,1,12);key(d)<=end;d.setDate(d.getDate()+1))if(key(d)>=START){got+=extra(key(d));W.forEach((n,i)=>{const v=state(key(d),i);if(v){got+=pts(v,i);max+=best(i)}})}
   if(!max)continue;
